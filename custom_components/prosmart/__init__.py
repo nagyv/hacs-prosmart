@@ -5,11 +5,10 @@
 
 from __future__ import annotations
 
-from datetime import timedelta
 from typing import TYPE_CHECKING
 
 from homeassistant.const import CONF_EMAIL, CONF_PASSWORD, Platform
-from homeassistant.exceptions import ConfigEntryNotReady
+from homeassistant.exceptions import ConfigEntryAuthFailed, ConfigEntryNotReady
 
 from .api import ProsmarterAPI
 from .const import DEFAULT_UPDATE_INTERVAL, DOMAIN, LOGGER
@@ -47,8 +46,18 @@ async def async_setup_entry(
             await api.close()
             raise ConfigEntryNotReady("No devices found")
 
-        # Extract device serial numbers
-        device_serials = [device["serial_number"] for device in devices]
+        # Extract device serial numbers with validation
+        device_serials = []
+        for device in devices:
+            if serial := device.get("serial_number"):
+                device_serials.append(serial)
+            else:
+                LOGGER.warning("Device missing serial_number: %s", device)
+
+        if not device_serials:
+            LOGGER.error("No valid devices with serial numbers found")
+            await api.close()
+            raise ConfigEntryNotReady("No valid devices found")
 
         # Create coordinator
         coordinator = ProsmarterDataUpdateCoordinator(
@@ -76,7 +85,7 @@ async def async_setup_entry(
     except AuthenticationError as err:
         LOGGER.error("Authentication failed: %s", err)
         await api.close()
-        return False
+        raise ConfigEntryAuthFailed(f"Authentication failed: {err}") from err
     except ProsmarterConnectionError as err:
         LOGGER.error("Connection failed: %s", err)
         await api.close()
