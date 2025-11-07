@@ -1,25 +1,27 @@
-"""Custom types for integration_blueprint."""
+# ABOUTME: Type definitions for Prosmart integration runtime data structures.
+# ABOUTME: Defines config entry type and runtime data container.
+
+"""Custom types for Prosmart integration."""
 
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
     from homeassistant.config_entries import ConfigEntry
-    from homeassistant.loader import Integration
 
-    from .api import IntegrationBlueprintApiClient
-    from .coordinator import BlueprintDataUpdateCoordinator
+    from .api import ProsmarterAPI
+    from .coordinator import ProsmarterDataUpdateCoordinator
 
 
-type IntegrationBlueprintConfigEntry = ConfigEntry[IntegrationBlueprintData]
+type ProsmarterConfigEntry = ConfigEntry[ProsmarterData]
 
 
 @dataclass
-class IntegrationBlueprintData:
-    """Data for the Blueprint integration."""
+class ProsmarterData:
+    """Runtime data for Prosmart integration."""
 
-    client: IntegrationBlueprintApiClient
-    coordinator: BlueprintDataUpdateCoordinator
-    integration: Integration
+    api: ProsmarterAPI
+    devices: list[dict[str, Any]]
+    coordinator: ProsmarterDataUpdateCoordinator
