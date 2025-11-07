@@ -2,20 +2,20 @@
     "config": {
         "step": {
             "user": {
-                "description": "If you need help with the configuration have a look here: https://github.com/ludeeus/integration_blueprint",
+                "description": "Enter your Prosmart account credentials",
                 "data": {
-                    "username": "Username",
+                    "email": "Email",
                     "password": "Password"
                 }
             }
         },
         "error": {
-            "auth": "Username/Password is wrong.",
-            "connection": "Unable to connect to the server.",
-            "unknown": "Unknown error occurred."
+            "invalid_auth": "Invalid email or password",
+            "cannot_connect": "Unable to connect to Prosmart servers",
+            "unknown": "Unexpected error occurred"
         },
         "abort": {
-            "already_configured": "This entry is already configured."
+            "already_configured": "This account is already configured"
         }
     }
 }
