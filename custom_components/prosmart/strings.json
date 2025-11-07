@@ -1,0 +1,22 @@
+{
+    "title": "Prosmart Thermostat",
+    "config": {
+        "step": {
+            "user": {
+                "description": "Enter your Prosmart account credentials",
+                "data": {
+                    "email": "Email",
+                    "password": "Password"
+                }
+            }
+        },
+        "error": {
+            "invalid_auth": "Invalid email or password",
+            "cannot_connect": "Unable to connect to Prosmart servers",
+            "unknown": "Unexpected error occurred"
+        },
+        "abort": {
+            "already_configured": "This account is already configured"
+        }
+    }
+}

@@ -1,4 +1,5 @@
 {
+    "title": "Prosmart Thermostat",
     "config": {
         "step": {
             "user": {
