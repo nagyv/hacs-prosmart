@@ -25,3 +25,4 @@ class ProsmarterData:
     api: ProsmarterAPI
     devices: list[dict[str, Any]]
     coordinator: ProsmarterDataUpdateCoordinator
+    device_id_map: dict[str, int]

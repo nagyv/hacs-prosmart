@@ -46,11 +46,16 @@ async def async_setup_entry(
             await api.close()
             raise ConfigEntryNotReady("No devices found")
 
-        # Extract device serial numbers with validation
+        # Extract device serial numbers and IDs with validation
         device_serials = []
+        device_id_map = {}
         for device in devices:
             if serial := device.get("serial_number"):
                 device_serials.append(serial)
+                if device_id := device.get("id"):
+                    device_id_map[serial] = device_id
+                else:
+                    LOGGER.warning("Device missing id: %s", device)
             else:
                 LOGGER.warning("Device missing serial_number: %s", device)
 
@@ -72,6 +77,7 @@ async def async_setup_entry(
             api=api,
             devices=devices,
             coordinator=coordinator,
+            device_id_map=device_id_map,
         )
 
         # Perform first refresh

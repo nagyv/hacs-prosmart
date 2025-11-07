@@ -12,6 +12,7 @@ LOGGER = getLogger(__package__)
 API_BASE_URL = "https://api.prosmartsystem.com"
 API_LOGIN_ENDPOINT = "/api/auth/login"
 API_DEVICES_ENDPOINT = "/api/devices/ordered"
+API_CMD_ENDPOINT = "/api/devices/{device_id}/cmd"
 WEBSOCKET_URL = "wss://wss.prosmartsystem.com"
 SOCKET_NAMESPACE = "/devices"
 

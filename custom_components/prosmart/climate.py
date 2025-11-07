@@ -1,5 +1,5 @@
 # ABOUTME: Climate entity platform for Prosmart thermostat devices.
-# ABOUTME: Provides read-only climate control interface with temperature and humidity display.
+# ABOUTME: Provides climate control interface with temperature setting and HVAC mode control.
 
 """Climate platform for Prosmart integration."""
 from __future__ import annotations
@@ -32,10 +32,13 @@ async def async_setup_entry(
     async_add_entities: AddEntitiesCallback,
 ) -> None:
     """Set up Prosmart climate entities."""
-    coordinator: ProsmarterDataUpdateCoordinator = entry.runtime_data.coordinator
+    runtime_data = entry.runtime_data
+    coordinator: ProsmarterDataUpdateCoordinator = runtime_data.coordinator
 
     entities = [
-        ProsmarterClimate(coordinator, serial_number)
+        ProsmarterClimate(
+            coordinator, serial_number, runtime_data.api, runtime_data.device_id_map
+        )
         for serial_number in coordinator.device_serials
     ]
 
@@ -48,18 +51,24 @@ class ProsmarterClimate(CoordinatorEntity[ProsmarterDataUpdateCoordinator], Clim
     _attr_has_entity_name = True
     _attr_name = None
     _attr_temperature_unit = UnitOfTemperature.CELSIUS
-    _attr_hvac_modes = [HVACMode.HEAT]
-    _attr_supported_features = ClimateEntityFeature(0)  # Read-only
+    _attr_hvac_modes = [HVACMode.OFF, HVACMode.HEAT]
+    _attr_supported_features = (
+        ClimateEntityFeature.TARGET_TEMPERATURE | ClimateEntityFeature.TURN_OFF
+    )
 
     def __init__(
         self,
         coordinator: ProsmarterDataUpdateCoordinator,
         serial_number: str,
+        api: Any,
+        device_id_map: dict[str, int],
     ) -> None:
         """Initialize the climate entity."""
         super().__init__(coordinator)
         self._serial_number = serial_number
         self._attr_unique_id = f"{DOMAIN}_{serial_number}"
+        self._api = api
+        self._device_id = device_id_map.get(serial_number)
 
     @property
     def device_info(self) -> DeviceInfo:
@@ -100,6 +109,11 @@ class ProsmarterClimate(CoordinatorEntity[ProsmarterDataUpdateCoordinator], Clim
     @property
     def hvac_mode(self) -> HVACMode:
         """Return current HVAC mode."""
+        device_data = self.coordinator.data.get(self._serial_number, {})
+        mode = device_data.get("mode", "MANUAL")
+
+        if mode == "OFF":
+            return HVACMode.OFF
         return HVACMode.HEAT
 
     @property
@@ -133,6 +147,41 @@ class ProsmarterClimate(CoordinatorEntity[ProsmarterDataUpdateCoordinator], Clim
 
         return attrs
 
+    async def async_set_temperature(self, **kwargs: Any) -> None:
+        """Set target temperature."""
+        if (temperature := kwargs.get("temperature")) is None:
+            return
+
+        if self._device_id is None:
+            _LOGGER.error("Cannot set temperature: device ID not available")
+            return
+
+        command_data = {"relay": 1, "manual_set_point": str(temperature)}
+
+        try:
+            await self._api.send_command(self._device_id, command_data)
+            await self.coordinator.async_request_refresh()
+        except Exception as err:
+            _LOGGER.error("Failed to set temperature: %s", err)
+            raise
+
     async def async_set_hvac_mode(self, hvac_mode: HVACMode) -> None:
-        """Set HVAC mode - not implemented (read-only)."""
-        _LOGGER.warning("Set HVAC mode not supported (read-only integration)")
+        """Set HVAC mode."""
+        if self._device_id is None:
+            _LOGGER.error("Cannot set HVAC mode: device ID not available")
+            return
+
+        if hvac_mode == HVACMode.OFF:
+            command_data = {"relay": 1, "mode": "OFF"}
+        elif hvac_mode == HVACMode.HEAT:
+            command_data = {"relay": 1, "mode": "MANUAL"}
+        else:
+            _LOGGER.warning("Unsupported HVAC mode: %s", hvac_mode)
+            return
+
+        try:
+            await self._api.send_command(self._device_id, command_data)
+            await self.coordinator.async_request_refresh()
+        except Exception as err:
+            _LOGGER.error("Failed to set HVAC mode: %s", err)
+            raise

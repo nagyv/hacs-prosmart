@@ -15,6 +15,7 @@ from .const import (
     API_BASE_URL,
     API_DEVICES_ENDPOINT,
     API_LOGIN_ENDPOINT,
+    API_CMD_ENDPOINT,
     SOCKET_NAMESPACE,
     WEBSOCKET_URL,
 )
@@ -217,3 +218,47 @@ class ProsmarterAPI:
 
         finally:
             await sio.disconnect()
+
+    async def send_command(
+        self, device_id: int, command_data: dict[str, Any]
+    ) -> dict[str, Any]:
+        """
+        Send command to device via REST API.
+
+        Args:
+            device_id: Device ID (not serial number)
+            command_data: Command payload dictionary
+
+        Returns:
+            Response data dictionary
+
+        Raises:
+            AuthenticationError: If not authenticated or token expired
+            ProsmarterConnectionError: If unable to connect to API
+        """
+        if not self._access_token:
+            raise AuthenticationError("Not authenticated - call login() first")
+
+        session = await self._ensure_session()
+        url = f"{API_BASE_URL}{API_CMD_ENDPOINT.format(device_id=device_id)}"
+        headers = {
+            "Authorization": f"Bearer {self._access_token}",
+            "Content-Type": "application/json",
+        }
+
+        try:
+            async with session.post(
+                url, json=command_data, headers=headers
+            ) as response:
+                if response.status == 401:
+                    raise AuthenticationError("Access token expired or invalid")
+
+                if response.status != 201:
+                    raise ProsmarterConnectionError(
+                        f"Command API returned status {response.status}"
+                    )
+
+                return await response.json()
+
+        except aiohttp.ClientError as err:
+            raise ProsmarterConnectionError(f"Failed to send command: {err}") from err
