@@ -32,7 +32,7 @@ async def async_setup_entry(
     async_add_entities: AddEntitiesCallback,
 ) -> None:
     """Set up Prosmart climate entities."""
-    coordinator: ProsmarterDataUpdateCoordinator = hass.data[DOMAIN][entry.entry_id]
+    coordinator: ProsmarterDataUpdateCoordinator = entry.runtime_data.coordinator
 
     entities = [
         ProsmarterClimate(coordinator, serial_number)
@@ -110,7 +110,7 @@ class ProsmarterClimate(CoordinatorEntity[ProsmarterDataUpdateCoordinator], Clim
 
         if action == "heating":
             return HVACAction.HEATING
-        elif action == "idle":
+        if action == "idle":
             return HVACAction.IDLE
 
         return None
